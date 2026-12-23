@@ -121,6 +121,9 @@ Unfortunately, no. It is planned though for one of the releases in the undefined
 
 == Changelog ==
 
+= [Next] =
+* [Fixed] Auto Watermark switch being ignored when client-side media processing is enabled (WordPress 7.1+)
+
 = 1.0.6 =
 * [Fixed] Compatibility with other media-related plugins
 * [Fixed] Backup file paths on Windows

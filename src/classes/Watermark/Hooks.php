@@ -62,19 +62,12 @@ class Hooks {
 	 *
 	 * @param  array   $metadata      Attachment metadata.
 	 * @param  integer $attachment_id Attachment ID.
+	 * @param  string  $context       Additional context. Can be 'create' or 'update'.
 	 * @return array
 	 */
-	public function wp_generate_attachment_metadata( $metadata, $attachment_id ) {
+	public function wp_generate_attachment_metadata( $metadata, $attachment_id, $context = 'create' ) {
 
-		$auto_watermark = true;
-
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_REQUEST['auto_watermark'] ) ) {
-			$auto_watermark = filter_var( wp_unslash( $_REQUEST['auto_watermark'] ), FILTER_VALIDATE_BOOLEAN );
-		}
-		// phpcs:enable
-
-		if ( ! $auto_watermark ) {
+		if ( ! $this->is_auto_watermark_enabled( $attachment_id ) ) {
 			return $metadata;
 		}
 
@@ -116,6 +109,40 @@ class Hooks {
 
 		return $metadata;
 
+	}
+
+	/**
+	 * Checks whether Auto Watermark is enabled for given attachment.
+	 *
+	 * The Auto Watermark switch is sent along with the uploaded file, so the
+	 * choice is only available while the file is being created. Since
+	 * WordPress 7.1, client-side media processing finalizes the upload in a
+	 * separate request that carries no upload form data, and
+	 * wp_generate_attachment_metadata() runs again in that request. Remember
+	 * the choice on the attachment so later runs can respect it.
+	 *
+	 * @param  integer $attachment_id Attachment ID.
+	 * @return boolean
+	 */
+	private function is_auto_watermark_enabled( $attachment_id ) {
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_REQUEST['auto_watermark'] ) ) {
+			$auto_watermark = filter_var( wp_unslash( $_REQUEST['auto_watermark'] ), FILTER_VALIDATE_BOOLEAN );
+
+			update_post_meta( $attachment_id, '_ew_auto_watermark', $auto_watermark ? '1' : '0' );
+
+			return $auto_watermark;
+		}
+		// phpcs:enable
+
+		$stored = get_post_meta( $attachment_id, '_ew_auto_watermark', true );
+
+		if ( '' !== $stored ) {
+			return '1' === $stored;
+		}
+
+		return true;
 	}
 
 	/**
